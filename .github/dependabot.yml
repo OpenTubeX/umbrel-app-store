@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /opentubex-web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # The update workflow pins the OpenTubeX image when OpenTubeX publishes a release.
+      - dependency-name: "*opentubex-web"
+      # A new PostgreSQL major version needs a data migration.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+    groups:
+      invidious:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
