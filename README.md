@@ -1,17 +1,31 @@
-## Umbrel Community App Store Template
+# OpenTubeX app store for umbrelOS
 
-This repository is a template to create an Umbrel Community App Store. These additional app stores allow developers to distribute applications without submitting to the [Official Umbrel App Store](https://github.com/getumbrel/umbrel-apps).
+This [community app store](https://github.com/getumbrel/umbrel-community-app-store) installs the [OpenTubeX](https://opentubex.org) web app on umbrelOS, together with its own Invidious server.
 
-## How to use:
+## Add the store
 
-1. Start by clicking the "Use this template" button located above.
-2. Assign an ID and name to your app store within the `umbrel-app-store.yml` file. This file specifies two important attributes:
-    - `id` - Acts as a unique prefix for every app within your Community App Store. You must start your application's ID with your app store's ID. For instance, in this template, the app store ID is `sparkles`, and there's an app named `hello world`. Consequently, the app's ID should be: `sparkles-hello-world`.
-    - `name` - This is the name of the Community App Store displayed in the umbrelOS UI.
-3. Change the name of the `sparkles-hello-world` folder to match your app's ID. The app ID is for you to decide. For example, if your app store ID is `whistles`, and your app is named My Video Downloader, you could set its app ID to `whistles-my-video-downloader`, and rename the folder accordingly.
-4. Next, enter your app's listing details in the `whistles-my-video-downloader/umbrel-app.yml`. These are displayed in the umbrelOS UI.
-5. Include the necessary Docker services in `whistles-my-video-downloader/docker-compose.yml`.
-6. That's it! Your Community App Store, featuring your unique app, is now set up and ready to go. To use your Community App Store, you can add its GitHub url the umbrelOS user interface as shown in the following demo:
+1. In umbrelOS, open the App Store.
+2. Open the menu in the top right corner and select **Community App Stores**.
+3. Paste `https://github.com/OpenTubeX/umbrel-app-store` and select **Add**.
+4. Open the OpenTubeX app store and install OpenTubeX.
 
+The app needs umbrelOS 2.0 or later.
 
-https://user-images.githubusercontent.com/10330103/197889452-e5cd7e96-3233-4a09-b475-94b754adc7a3.mp4
+## HTTPS
+
+Browsers only let OpenTubeX save your library on secure connections, so umbrelOS opens it over HTTPS. Use Tailscale Serve, umbrelOS's Local HTTPS (install and trust Umbrel's certificate on each device, as described under **Settings → Advanced settings**), or another HTTPS reverse proxy.
+
+## What the app runs
+
+| Service | Image |
+| --- | --- |
+| OpenTubeX web app (Caddy) | [`ghcr.io/opentubex/opentubex-web`](https://github.com/OpenTubeX/OpenTubeX/pkgs/container/opentubex-web) |
+| Invidious | [`ceramicwhite/invidious`](https://hub.docker.com/r/ceramicwhite/invidious), a multi-arch build that Umbrel's Invidious app also uses |
+| Invidious companion | [`quay.io/invidious/invidious-companion`](https://quay.io/repository/invidious/invidious-companion) |
+| PostgreSQL | [`postgres`](https://hub.docker.com/_/postgres) |
+
+umbrelOS derives the Invidious keys and the database password from the install's app seed. The Invidious database and the companion cache are stored in the app's data folder.
+
+## Support
+
+Report problems with OpenTubeX or this package in the [OpenTubeX issue tracker](https://github.com/OpenTubeX/OpenTubeX/issues).

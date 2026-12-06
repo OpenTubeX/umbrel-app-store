@@ -1,0 +1,80 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: opentubex-web_web_1
+      APP_PORT: 80
+
+  web:
+    image: ghcr.io/opentubex/opentubex-web:0.38.5-beta@sha256:8a81000ac1089e73056c251a1182efd664d3bfbe79ef8935d092695d6916c335
+    restart: on-failure
+    # The image's Caddyfile proxies to the fixed hostnames `invidious` and
+    # `companion`. Services of other apps on Umbrel's shared network can have
+    # the same names, and links resolve them to this app's containers first.
+    links:
+      - invidious
+      - companion
+    depends_on:
+      - invidious
+      - companion
+
+  invidious:
+    # Multi-arch build of Invidious, as used by Umbrel's Invidious app. The
+    # official images publish amd64 and arm64 under separate tags.
+    image: ceramicwhite/invidious:latest-amd64@sha256:90115ee1781332e988d357249fd2b2460244a8ef380a0c0772ad7fbe1318427f
+    restart: on-failure
+    stop_grace_period: 1m
+    user: "1000:1000"
+    environment:
+      # Leave `domain` unset so Invidious returns relative URLs, which resolve
+      # to whatever address OpenTubeX is opened on.
+      INVIDIOUS_CONFIG: |
+        db:
+          dbname: invidious
+          user: invidious
+          password: ${APP_OPENTUBEX_WEB_POSTGRES_PASSWORD}
+          host: opentubex-web_db_1
+          port: 5432
+        check_tables: true
+        invidious_companion:
+          - private_url: "http://opentubex-web_companion_1:8282/companion"
+        invidious_companion_key: ${APP_OPENTUBEX_WEB_COMPANION_KEY}
+        hmac_key: ${APP_OPENTUBEX_WEB_INVIDIOUS_HMAC_KEY}
+        login_enabled: false
+    depends_on:
+      db:
+        condition: service_healthy
+      companion:
+        condition: service_started
+
+  companion:
+    image: quay.io/invidious/invidious-companion:2026.11.27-2476628@sha256:1af9181595a226338ee3133cce04b34af4fd6491de12928496ec4df3067a181a
+    restart: on-failure
+    user: "1000:1000"
+    environment:
+      SERVER_SECRET_KEY: ${APP_OPENTUBEX_WEB_COMPANION_KEY}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ${APP_DATA_DIR}/data/companion-cache:/var/tmp/youtubei.js:rw
+
+  db:
+    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    restart: on-failure
+    stop_grace_period: 1m
+    user: "1000:1000"
+    environment:
+      POSTGRES_DB: invidious
+      POSTGRES_USER: invidious
+      POSTGRES_PASSWORD: ${APP_OPENTUBEX_WEB_POSTGRES_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data/db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
