@@ -1,0 +1,113 @@
+name: Update OpenTubeX
+
+on:
+  repository_dispatch:
+    types: [opentubex-release]
+  workflow_dispatch:
+    inputs:
+      releaseTag:
+        description: Release tag (defaults to the latest stable release)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-opentubex
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      headline: ${{ steps.update.outputs.headline }}
+      revision: ${{ steps.update.outputs.revision }}
+    steps:
+      # Check out the branch as it is now. A queued run's event commit can be outdated.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Pin the release's web image
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.client_payload.tag || inputs.releaseTag }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests
+          # Waits up to 30 minutes for the release workflow to publish the image.
+          python3 scripts/update.py ${TAG:+"$TAG"}
+          git diff
+          version="$(sed -n 's/^version: "\(.*\)"$/\1/p' opentubex-web/umbrel-app.yml)"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet -- opentubex-web/umbrel-app.yml; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "headline=chore: update the OpenTubeX $version image digest" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "headline=chore: update OpenTubeX to $version" >> "$GITHUB_OUTPUT"
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Validate the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/validate.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.update.outputs.changed == 'true'
+        with:
+          name: app
+          path: |
+            opentubex-web/docker-compose.yml
+            opentubex-web/umbrel-app.yml
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: opentubex-web
+      - name: Publish the update in one GitHub-signed commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEADLINE: ${{ needs.prepare.outputs.headline }}
+          VALIDATED_HEAD: ${{ needs.prepare.outputs.revision }}
+        run: |
+          set -euo pipefail
+          compose=opentubex-web/docker-compose.yml
+          manifest=opentubex-web/umbrel-app.yml
+          # Keep commits that landed while waiting for the image unless they touched these files.
+          EXPECTED_HEAD="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}" --jq .sha)"
+          if gh api "repos/${GITHUB_REPOSITORY}/compare/${VALIDATED_HEAD}...${EXPECTED_HEAD}" --jq '.files[]?.filename' \
+            | grep --fixed-strings --line-regexp --regexp="$compose" --regexp="$manifest"; then
+            echo "These files changed on ${GITHUB_REF_NAME} after they were validated." >&2
+            exit 1
+          fi
+          jq --null-input \
+            --arg repository "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" \
+            --arg head "$EXPECTED_HEAD" --arg headline "$HEADLINE" \
+            --arg compose "$compose" --arg composeContents "$(base64 --wrap=0 "$compose")" \
+            --arg manifest "$manifest" --arg manifestContents "$(base64 --wrap=0 "$manifest")" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }",
+              variables: {input: {
+                branch: {repositoryNameWithOwner: $repository, branchName: $branch},
+                expectedHeadOid: $head,
+                message: {headline: $headline},
+                fileChanges: {additions: [
+                  {path: $compose, contents: $composeContents},
+                  {path: $manifest, contents: $manifestContents}
+                ]}
+              }}
+            }' > commit-request.json
+          # GitHub signs this commit and rejects it if the branch moved since the check above.
+          gh api graphql --input commit-request.json

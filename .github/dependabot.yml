@@ -25,4 +25,3 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-
