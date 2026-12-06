@@ -26,16 +26,3 @@ updates:
       actions:
         patterns: ["*"]
 
-  # Temporary: checks how Dependabot updates tag@digest pins on a test branch.
-  - package-ecosystem: docker-compose
-    directory: /opentubex-web
-    target-branch: dependabot-test
-    schedule:
-      interval: weekly
-    ignore:
-      - dependency-name: "*opentubex-web"
-      - dependency-name: postgres
-        update-types: [version-update:semver-major]
-    groups:
-      invidious:
-        patterns: ["*"]
