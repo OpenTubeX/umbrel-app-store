@@ -40,5 +40,7 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 requiresHttps: true
+backupIgnore:
+  - data/companion-cache/*
 submitter: OpenTubeX
 submission: https://github.com/OpenTubeX/umbrel-app-store
