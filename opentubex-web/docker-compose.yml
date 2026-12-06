@@ -22,7 +22,7 @@ services:
   invidious:
     # Multi-arch build of Invidious, as used by Umbrel's Invidious app. The
     # official images publish amd64 and arm64 under separate tags.
-    image: ceramicwhite/invidious:latest-amd64@sha256:90115ee1781332e988d357249fd2b2460244a8ef380a0c0772ad7fbe1318427f
+    image: ceramicwhite/invidious:latest-amd64@sha256:86f2c137ae37f64ff38b88fa092c30ebff09811e7a040acac2607ae4ad35eed6
     restart: on-failure
     stop_grace_period: 1m
     user: "1000:1000"
@@ -49,7 +49,7 @@ services:
         condition: service_started
 
   companion:
-    image: quay.io/invidious/invidious-companion:2026.11.27-2476628@sha256:1af9181595a226338ee3133cce04b34af4fd6491de12928496ec4df3067a181a
+    image: quay.io/invidious/invidious-companion:2026.11.26-e415e90@sha256:220a06a4d41418ed2b9744c3d624a3c3ebfab7f55ef94d748e6c0ed4f613dbef
     restart: on-failure
     user: "1000:1000"
     environment:
@@ -63,7 +63,7 @@ services:
       - ${APP_DATA_DIR}/data/companion-cache:/var/tmp/youtubei.js:rw
 
   db:
-    image: postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     restart: on-failure
     stop_grace_period: 1m
     user: "1000:1000"
