@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: media
 name: OpenTubeX
-version: "0.38.5-beta"
+version: "0.38.6-beta"
 tagline: Watch YouTube without ads, with your own Invidious server
 icon: https://raw.githubusercontent.com/OpenTubeX/OpenTubeX/4c4bb4bce29ffd5d4294e13647e462e230b9bb6b/_icons/icon.svg
 description: >-
@@ -25,7 +25,8 @@ description: >-
 
 
   **Features:** Subscription profiles, per-channel feed filters, playlists, watch history with charts, SponsorBlock, Return YouTube Dislike, DeArrow, themes, and keyboard shortcuts you can remap.
-releaseNotes: ""
+releaseNotes: >-
+  Full release notes can be found at https://github.com/OpenTubeX/OpenTubeX/releases/tag/v0.38.6-beta
 developer: OpenTubeX
 website: https://opentubex.org
 dependencies: []
