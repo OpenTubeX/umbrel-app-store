@@ -79,9 +79,14 @@ class UpdateTests(unittest.TestCase):
         notes = ("\nreleaseNotes: >-\n  Full release notes can be found at "
                  "https://github.com/OpenTubeX/OpenTubeX/releases/tag/v99.0.0-beta\n")
         self.assertIn(notes, manifest)
-        # Only the web image and these two fields change.
+        # Only the web image and these two fields change. The manifest may already
+        # use the release notes format, so compare lines instead of counting them.
         self.assertEqual(len(set(compose.splitlines()) - set(self.compose.splitlines())), 1)
-        self.assertEqual(len(set(manifest.splitlines()) - set(self.manifest.splitlines())), 3)
+        self.assertLessEqual(set(manifest.splitlines()) - set(self.manifest.splitlines()), {
+            'version: "99.0.0-beta"',
+            "releaseNotes: >-",
+            "  Full release notes can be found at https://github.com/OpenTubeX/OpenTubeX/releases/tag/v99.0.0-beta",
+        })
         self.assertEqual(updater.update(compose, manifest, "99.0.0-beta", DIGEST), (compose, manifest))
 
         # Multi-line notes from a later edit are replaced too, without touching the next key.
