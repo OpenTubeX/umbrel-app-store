@@ -7,7 +7,7 @@ services:
       APP_PORT: 80
 
   web:
-    image: ghcr.io/opentubex/opentubex-web:0.39.1-beta@sha256:6de8e17e4169984860443210107e2a69653435b4a416d77f4192bf1fc0a70ae0
+    image: ghcr.io/opentubex/opentubex-web:0.39.2-beta@sha256:dbf1587db560d07e10e67efc01b54cb339e79de096660d67a0dc7d3f94d4c770
     restart: on-failure
     # The image's Caddyfile proxies to the fixed hostnames `invidious` and
     # `companion`. Services of other apps on Umbrel's shared network can have
